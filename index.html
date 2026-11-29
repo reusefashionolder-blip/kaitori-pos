@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="店頭買取POS">
+<meta name="apple-mobile-web-app-title" content="店頭・宅配買取POS">
 <meta name="theme-color" content="#0f172a">
 <link rel="manifest" href="./manifest.json">
-<title>店頭買取POS プロトタイプ</title>
+<title>買取POS システム</title>
 <style>
   :root {
     --primary: #0284c7;
@@ -21,6 +21,7 @@
     --border: #cbd5e1;
     --success: #16a34a;
     --danger: #dc2626;
+    --hold: #0d9488;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   body {
@@ -44,7 +45,7 @@
     top: 0;
     z-index: 100;
   }
-  .header-left { display: flex; align-items: center; gap: 10px; }
+  .header-left { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
   .header-title { font-weight: 800; font-size: 1.1rem; letter-spacing: 0.03em; }
   .rec-badge {
     background: #1e293b; border: 1px solid #334155; color: #38bdf8;
@@ -57,12 +58,12 @@
   /* ステップナビゲーション */
   .tabs {
     display: flex; background: #fff; border-bottom: 1px solid var(--border);
-    position: sticky; top: 52px; z-index: 90;
+    position: sticky; top: 52px; z-index: 90; overflow-x: auto;
   }
   .tab-btn {
-    flex: 1; padding: 14px 4px; border: none; background: none;
-    font-size: 0.95rem; font-weight: 700; color: var(--muted);
-    border-bottom: 3px solid transparent; cursor: pointer;
+    flex: 1; min-width: 110px; padding: 13px 4px; border: none; background: none;
+    font-size: 0.9rem; font-weight: 700; color: var(--muted);
+    border-bottom: 3px solid transparent; cursor: pointer; white-space: nowrap;
   }
   .tab-btn.active {
     color: var(--primary); border-bottom-color: var(--primary); background: #f0f9ff;
@@ -105,6 +106,16 @@
     width: 20px; height: 20px; padding: 0; cursor: pointer;
   }
   input:focus, select:focus { outline: none; border-color: var(--primary); background: #f8fafc; }
+
+  /* 条件付き追加入力ボックス */
+  .sub-box {
+    background: #f0f9ff;
+    border: 1.5px solid #bae6fd;
+    border-radius: 10px;
+    padding: 12px;
+    margin-top: 8px;
+    margin-bottom: 12px;
+  }
 
   /* 予測変換ドロップダウン */
   .suggest-list {
@@ -166,6 +177,7 @@
   .btn-primary { background: var(--primary); color: #fff; }
   .btn-accent { background: var(--accent); color: #fff; }
   .btn-success { background: var(--success); color: #fff; }
+  .btn-hold { background: var(--hold); color: #fff; }
   .btn-warn { background: #7c3aed; color: #fff; }
   .btn-ghost { background: #fff; border: 1.5px solid var(--border); color: var(--text); }
   .btn-sm { padding: 7px 11px; font-size: 0.82rem; }
@@ -241,18 +253,22 @@
 
 <header>
   <div class="header-left">
-    <span class="header-title">店頭買取POS</span>
+    <span class="header-title">店頭・宅配買取POS</span>
     <span class="rec-badge" id="recNoBadge">----</span>
     <span class="pwa-status" id="modeBadge">Prototype</span>
   </div>
-  <button type="button" class="btn btn-ghost btn-sm" onclick="startNewReception()">＋ 新規受付</button>
+  <div style="display:flex; gap:6px;">
+    <button type="button" class="btn btn-hold btn-sm" onclick="saveAsPending()">💾 査定中保存して次へ</button>
+    <button type="button" class="btn btn-ghost btn-sm" onclick="startNewReception()">＋ 新規受付</button>
+  </div>
 </header>
 
 <nav class="tabs">
   <button type="button" class="tab-btn active" data-target="v-cust" onclick="switchView('v-cust', this)">① 受付情報</button>
   <button type="button" class="tab-btn" data-target="v-item" onclick="switchView('v-item', this)">② 査定入力 (<span id="badgeCount">0</span>)</button>
   <button type="button" class="tab-btn" data-target="v-sign" onclick="switchView('v-sign', this)">③ 提示・サイン</button>
-  <button type="button" class="tab-btn" data-target="v-hist" onclick="switchView('v-hist', this)">④ 履歴・出力</button>
+  <button type="button" class="tab-btn" data-target="v-pend" onclick="switchView('v-pend', this)">📂 査定中一覧 (<span id="pendingBadge">0</span>)</button>
+  <button type="button" class="tab-btn" data-target="v-hist" onclick="switchView('v-hist', this)">④ 完了履歴</button>
 </nav>
 
 <main class="container">
@@ -284,7 +300,7 @@
         </div>
         <div class="field">
           <label>ご職業 <span class="req">必須</span></label>
-          <select id="cJob">
+          <select id="cJob" onchange="toggleJobOther()">
             <option value="">選択してください</option>
             <option>会社員</option>
             <option>公務員</option>
@@ -292,9 +308,15 @@
             <option>パート・アルバイト</option>
             <option>学生</option>
             <option>無職・主婦</option>
-            <option>その他</option>
+            <option value="その他">その他</option>
           </select>
         </div>
+      </div>
+
+      <!-- 職業「その他」選択時の詳細入力欄 -->
+      <div id="jobOtherBox" class="sub-box" style="display:none;">
+        <label style="color:#0369a1;">その他の職業（詳細） <span class="req">必須</span></label>
+        <input type="text" id="cJobOther" placeholder="例：フリーランス、役員、年金受給など具体的に入力してください">
       </div>
 
       <div class="field">
@@ -308,17 +330,24 @@
       <div class="field">
         <label>本人確認書類 <span class="req">必須</span></label>
         <div class="chip-group" id="idChips">
-          <div class="chip active" onclick="pickChip(this, 'idChips')">運転免許証</div>
-          <div class="chip" onclick="pickChip(this, 'idChips')">マイナンバー</div>
-          <div class="chip" onclick="pickChip(this, 'idChips')">資格確認書</div>
-          <div class="chip" onclick="pickChip(this, 'idChips')">パスポート</div>
-          <div class="chip" onclick="pickChip(this, 'idChips')">在留カード</div>
-          <div class="chip" onclick="pickChip(this, 'idChips')">学生証</div>
+          <div class="chip active" onclick="pickIdDoc(this)">運転免許証</div>
+          <div class="chip" onclick="pickIdDoc(this)">マイナンバー</div>
+          <div class="chip" onclick="pickIdDoc(this)">資格確認書</div>
+          <div class="chip" onclick="pickIdDoc(this)">パスポート</div>
+          <div class="chip" onclick="pickIdDoc(this)">在留カード</div>
+          <div class="chip" onclick="pickIdDoc(this)">学生証</div>
         </div>
       </div>
+
+      <!-- 本人確認書類「学生証」選択時の学校名入力欄 -->
+      <div id="schoolNameBox" class="sub-box" style="display:none;">
+        <label style="color:#0369a1;">学校名（学生証） <span class="req">必須</span></label>
+        <input type="text" id="cSchoolName" placeholder="例：〇〇大学、〇〇高等学校">
+      </div>
+
       <div class="grid-2">
         <div class="field">
-          <label>書類番号メモ（下4桁など）</label>
+          <label>書類番号メモ（下4桁・学籍番号など）</label>
           <input type="text" id="cIdNum" placeholder="1234">
         </div>
         <div class="field">
@@ -454,7 +483,10 @@
         <div>合計点数: <strong id="sumCount">0</strong> 点</div>
         <div>合計金額: <span class="summary-price" id="sumPrice">¥0</span></div>
       </div>
-      <button type="button" class="btn btn-primary btn-block" onclick="navTo('v-sign')">お客様提示・サイン画面へ ➔</button>
+      <div class="grid-2">
+        <button type="button" class="btn btn-hold" onclick="saveAsPending()">💾 査定中として保存して次の人へ</button>
+        <button type="button" class="btn btn-primary" onclick="navTo('v-sign')">お客様提示・サイン画面へ ➔</button>
+      </div>
     </div>
   </section>
 
@@ -463,7 +495,10 @@
     <div class="card">
       <div class="card-header">
         <span>買取査定明細書（お客様確認用）</span>
-        <button type="button" id="printBtn" class="btn btn-primary btn-sm" onclick="printEstimateSheet()">🖨 査定表を印刷</button>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-hold btn-sm" onclick="saveAsPending()">💾 査定中で一時保存</button>
+          <button type="button" id="printBtn" class="btn btn-primary btn-sm" onclick="printEstimateSheet()">🖨 査定表を印刷</button>
+        </div>
       </div>
       <p><strong id="dispCustName">----</strong> 様 （受付No: <span id="dispRecNo">----</span>）</p>
       <table>
@@ -491,7 +526,7 @@
 
       <div class="field">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-          <label style="margin:0;">お客様ご署名（指・タッチペンで記入）</label>
+          <label style="margin:0;">お客様ご署名（宅配で同意済みの場合は担当者サイン可）</label>
           <button type="button" class="btn btn-ghost btn-sm" onclick="clearSig()">クリア</button>
         </div>
         <div class="sig-box">
@@ -507,11 +542,39 @@
     </div>
   </section>
 
+  <!-- 📂 査定中一覧（宅配買取・並行作業用） -->
+  <section id="v-pend" class="view">
+    <div class="card">
+      <div class="card-header">
+        <span>査定中（確認待ち）のお客様一覧</span>
+        <button type="button" class="btn btn-primary btn-sm" onclick="startNewReception()">＋ 新しいお客様の査定を作る</button>
+      </div>
+      <p style="font-size:0.85rem; color:#475569; margin-top:0;">
+        宅配買取などで複数人の査定を並行して行う場合は、ここで「呼び出し（再開）」を押して査定表の修正や買取成立の処理を行えます。
+      </p>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>受付No</th>
+              <th>保存日時</th>
+              <th>お客様名</th>
+              <th>点数</th>
+              <th class="num">査定合計</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody id="pendingTable"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
   <!-- ④ 履歴・出力 -->
   <section id="v-hist" class="view">
     <div class="card">
       <div class="card-header">
-        <span>買取履歴データ</span>
+        <span>買取完了・キャンセル履歴</span>
         <button type="button" class="btn btn-success btn-sm" onclick="downloadCSV()">📥 CSV出力（シート用）</button>
       </div>
       <div style="overflow-x:auto;">
@@ -527,7 +590,7 @@
 
 </main>
 
-<!-- 印刷専用エリア（iPadのSafari / PWAアプリでも直接印刷ダイアログが開く） -->
+<!-- 印刷専用エリア -->
 <div id="printArea">
   <h1>買取査定表</h1>
   <div class="meta">受付No: <strong id="pRecNo">----</strong> ／ お客様名: <strong id="pCustName">----</strong> 様</div>
@@ -550,6 +613,7 @@
 <script>
   let recNo = "";
   let currentItems = [];
+  let pendingRecords = JSON.parse(localStorage.getItem('pos_kaitori_pending') || '[]');
   let records = JSON.parse(localStorage.getItem('pos_kaitori_records') || '[]');
   let signed = false;
 
@@ -588,6 +652,7 @@
   window.onload = () => {
     newRecNo();
     renderItems();
+    renderPending();
     renderHistory();
     setupCanvas();
     document.addEventListener('click', (e) => {
@@ -596,6 +661,19 @@
       }
     });
   };
+
+  function toggleJobOther() {
+    const job = document.getElementById('cJob').value;
+    const box = document.getElementById('jobOtherBox');
+    box.style.display = (job === 'その他') ? 'block' : 'none';
+  }
+
+  function pickIdDoc(el) {
+    pickChip(el, 'idChips');
+    const docName = el.textContent.trim();
+    const box = document.getElementById('schoolNameBox');
+    box.style.display = (docName === '学生証') ? 'block' : 'none';
+  }
 
   function showSuggestions() {
     const input = document.getElementById('iName');
@@ -639,6 +717,7 @@
     document.getElementById(id).classList.add('active');
     if (btn) btn.classList.add('active');
     if (id === 'v-sign') buildConfirmView();
+    if (id === 'v-pend') renderPending();
   }
 
   function navTo(id) {
@@ -661,7 +740,10 @@
 
   function calcAge() {
     const val = document.getElementById('cDob').value;
-    if (!val) return;
+    if (!val) {
+      document.getElementById('ageText').textContent = '';
+      return;
+    }
     const dob = new Date(val);
     const now = new Date();
     let age = now.getFullYear() - dob.getFullYear();
@@ -871,7 +953,7 @@
     fitCanvas();
   }
 
-  // iPad（Safari / PWAアプリ）でもそのまま印刷ダイアログを開ける処理
+  // 査定表印刷
   function printEstimateSheet() {
     const custName = escapeHtml(document.getElementById('cName').value || 'お客様');
     const totalCount = currentItems.reduce((s, i) => s + (i.qty || 1), 0);
@@ -900,6 +982,120 @@
         }).join('');
 
     window.print();
+  }
+
+  // 現在の入力内容をオブジェクト化
+  function collectCurrentData(statusLabel) {
+    const totalCount = currentItems.reduce((s, i) => s + (i.qty || 1), 0);
+    const totalPrice = currentItems.reduce((s, i) => s + getItemTotals(i).finalSub, 0);
+    const jobVal = document.getElementById('cJob').value;
+    const jobOtherVal = document.getElementById('cJobOther').value.trim();
+    const idTypeVal = document.querySelector('#idChips .active').textContent.trim();
+    const schoolVal = document.getElementById('cSchoolName').value.trim();
+
+    return {
+      recNo,
+      date: new Date().toLocaleString('ja-JP'),
+      name: document.getElementById('cName').value.trim() || '名称未設定',
+      kana: document.getElementById('cKana').value.trim(),
+      dob: document.getElementById('cDob').value,
+      tel: document.getElementById('cTel').value.trim(),
+      job: jobVal,
+      jobOther: jobVal === 'その他' ? jobOtherVal : '',
+      addr: document.getElementById('cAddr').value.trim(),
+      idType: idTypeVal,
+      schoolName: idTypeVal === '学生証' ? schoolVal : '',
+      idNum: document.getElementById('cIdNum').value.trim(),
+      staff: document.getElementById('cStaff').value.trim(),
+      items: currentItems.map(it => ({ ...it })),
+      count: totalCount,
+      total: totalPrice,
+      status: statusLabel
+    };
+  }
+
+  // 査定中として一時保存して次の人の受付へ移る
+  function saveAsPending() {
+    const name = document.getElementById('cName').value.trim();
+    if (!name && currentItems.length === 0) {
+      return alert('お客様名または査定商品を入力してから保存してください');
+    }
+    const draft = collectCurrentData('査定中');
+    const existIdx = pendingRecords.findIndex(p => p.recNo === recNo);
+    if (existIdx >= 0) {
+      pendingRecords[existIdx] = draft;
+    } else {
+      pendingRecords.unshift(draft);
+    }
+    localStorage.setItem('pos_kaitori_pending', JSON.stringify(pendingRecords));
+    renderPending();
+    alert(`受付No: ${recNo}（${draft.name} 様）を「査定中一覧」に保存しました。\n続けて次のお客様の受付・査定を入力できます。`);
+    resetFormToNew();
+    navTo('v-cust');
+  }
+
+  // 査定中データから復元して続きから再開
+  function loadPendingRecord(targetRecNo) {
+    const target = pendingRecords.find(p => p.recNo === targetRecNo);
+    if (!target) return;
+
+    recNo = target.recNo;
+    document.getElementById('recNoBadge').textContent = recNo;
+    document.getElementById('cName').value = target.name === '名称未設定' ? '' : (target.name || '');
+    document.getElementById('cKana').value = target.kana || '';
+    document.getElementById('cDob').value = target.dob || '';
+    calcAge();
+    document.getElementById('cTel').value = target.tel || '';
+    document.getElementById('cJob').value = target.job || '';
+    toggleJobOther();
+    document.getElementById('cJobOther').value = target.jobOther || '';
+    document.getElementById('cAddr').value = target.addr || '';
+
+    // 本人確認書類チップ復元
+    document.querySelectorAll('#idChips .chip').forEach(c => {
+      c.classList.toggle('active', c.textContent.trim() === (target.idType || '運転免許証'));
+    });
+    document.getElementById('schoolNameBox').style.display = (target.idType === '学生証') ? 'block' : 'none';
+    document.getElementById('cSchoolName').value = target.schoolName || '';
+    document.getElementById('cIdNum').value = target.idNum || '';
+    document.getElementById('cStaff').value = target.staff || 'スタッフA';
+
+    currentItems = (target.items || []).map(it => ({ ...it }));
+    renderItems();
+    clearSig();
+
+    navTo('v-item');
+  }
+
+  function deletePendingRecord(targetRecNo) {
+    if (!confirm(`受付No: ${targetRecNo} の査定中データを削除しますか？`)) return;
+    pendingRecords = pendingRecords.filter(p => p.recNo !== targetRecNo);
+    localStorage.setItem('pos_kaitori_pending', JSON.stringify(pendingRecords));
+    renderPending();
+  }
+
+  function renderPending() {
+    document.getElementById('pendingBadge').textContent = pendingRecords.length;
+    const tbody = document.getElementById('pendingTable');
+    if (pendingRecords.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:#94a3b8;">現在「査定中」の案件はありません</td></tr>`;
+      return;
+    }
+    tbody.innerHTML = pendingRecords.map(p => `
+      <tr>
+        <td><code>${escapeHtml(p.recNo)}</code></td>
+        <td><small>${escapeHtml(p.date)}</small></td>
+        <td><strong>${escapeHtml(p.name)}</strong> 様</td>
+        <td>${p.count}点</td>
+        <td class="num">¥${p.total.toLocaleString()}</td>
+        <td>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-primary btn-sm" onclick="loadPendingRecord('${escapeJs(p.recNo)}')">呼び出し（再開）</button>
+            <button type="button" class="btn btn-ghost btn-sm" style="color:var(--danger)" onclick="deletePendingRecord('${escapeJs(p.recNo)}')">削除</button>
+          </div>
+        </td>
+      </tr>
+    `).join('');
   }
 
   // サインパッド
@@ -949,46 +1145,52 @@
   function finishReception(status) {
     const name = document.getElementById('cName').value.trim();
     if (!name) { alert('①受付情報でお名前を入力してください'); return navTo('v-cust'); }
+    if (document.getElementById('cJob').value === 'その他' && !document.getElementById('cJobOther').value.trim()) {
+      alert('①受付情報で「その他の職業（詳細）」を入力してください');
+      return navTo('v-cust');
+    }
+    const idType = document.querySelector('#idChips .active').textContent.trim();
+    if (idType === '学生証' && !document.getElementById('cSchoolName').value.trim()) {
+      alert('①受付情報で「学校名（学生証）」を入力してください');
+      return navTo('v-cust');
+    }
     if (currentItems.length === 0) { alert('②査定入力で商品を登録してください'); return navTo('v-item'); }
-    if (status === '買取成立' && !signed) return alert('お客様のご署名をお願いします');
+    if (status === '買取成立' && !signed) return alert('ご署名をお願いします');
 
-    const totalCount = currentItems.reduce((s, i) => s + (i.qty || 1), 0);
-    const totalPrice = currentItems.reduce((s, i) => s + getItemTotals(i).finalSub, 0);
-
-    const rec = {
-      recNo,
-      date: new Date().toLocaleString('ja-JP'),
-      name,
-      kana: document.getElementById('cKana').value,
-      dob: document.getElementById('cDob').value,
-      tel: document.getElementById('cTel').value,
-      job: document.getElementById('cJob').value,
-      addr: document.getElementById('cAddr').value,
-      idType: document.querySelector('#idChips .active').textContent,
-      idNum: document.getElementById('cIdNum').value,
-      staff: document.getElementById('cStaff').value,
-      items: currentItems.map(it => ({ ...it })),
-      count: totalCount,
-      total: totalPrice,
-      status
-    };
-
+    const rec = collectCurrentData(status);
     records.unshift(rec);
     localStorage.setItem('pos_kaitori_records', JSON.stringify(records));
+
+    // 査定中リストに入っていた場合は完了したので削除
+    pendingRecords = pendingRecords.filter(p => p.recNo !== recNo);
+    localStorage.setItem('pos_kaitori_pending', JSON.stringify(pendingRecords));
+
+    renderPending();
     renderHistory();
-    alert(`受付No: ${recNo} を「${status}」で保存しました`);
-    startNewReception();
+    alert(`受付No: ${recNo} を「${status}」で確定しました`);
+    resetFormToNew();
     navTo('v-hist');
   }
 
-  function startNewReception() {
+  function resetFormToNew() {
     newRecNo();
     currentItems = [];
     renderItems();
-    ['cName','cKana','cDob','cTel','cAddr','cIdNum'].forEach(id => document.getElementById(id).value = '');
+    ['cName','cKana','cDob','cTel','cAddr','cIdNum','cJobOther','cSchoolName'].forEach(id => {
+      document.getElementById(id).value = '';
+    });
     document.getElementById('cJob').value = '';
+    document.getElementById('jobOtherBox').style.display = 'none';
+    document.getElementById('schoolNameBox').style.display = 'none';
+    document.querySelectorAll('#idChips .chip').forEach((c, idx) => {
+      c.classList.toggle('active', idx === 0);
+    });
     document.getElementById('ageText').textContent = '';
     clearSig();
+  }
+
+  function startNewReception() {
+    resetFormToNew();
     navTo('v-cust');
   }
 
@@ -1000,27 +1202,28 @@
     }
     tbody.innerHTML = records.map(r => `
       <tr>
-        <td><code>${r.recNo}</code></td>
-        <td><small>${r.date}</small></td>
+        <td><code>${escapeHtml(r.recNo)}</code></td>
+        <td><small>${escapeHtml(r.date)}</small></td>
         <td><strong>${escapeHtml(r.name)}</strong></td>
         <td>${r.count}点</td>
         <td class="num">¥${r.total.toLocaleString()}</td>
-        <td style="font-weight:700; color:${r.status==='買取成立'?'var(--success)':'var(--danger)'}">${r.status}</td>
+        <td style="font-weight:700; color:${r.status==='買取成立'?'var(--success)':'var(--danger)'}">${escapeHtml(r.status)}</td>
       </tr>
     `).join('');
   }
 
   function downloadCSV() {
     if (records.length === 0) return alert('データがありません');
-    let csv = '\uFEFF受付No,日時,ステータス,顧客名,フリガナ,生年月日,電話番号,職業,住所,本人確認書類,書類番号,担当者,カテゴリ,商品名,型番,ランク,備考,個数,単価(元値),UP単価,査定小計\n';
+    let csv = '\uFEFF受付No,日時,ステータス,顧客名,フリガナ,生年月日,電話番号,職業,職業詳細(その他),住所,本人確認書類,学校名(学生証),書類番号,担当者,カテゴリ,商品名,型番,ランク,備考,個数,単価(元値),UP単価,査定小計\n';
     records.forEach(r => {
       r.items.forEach(it => {
         const qty = it.qty || 1;
         const boost = it.boost || 0;
         const sub = (it.price + boost) * qty;
         const cols = [
-          r.recNo, r.date, r.status, r.name, r.kana, r.dob, r.tel, r.job, r.addr,
-          r.idType, r.idNum, r.staff, it.cat, it.name, it.code, it.rank, it.tags, qty, it.price, boost, sub
+          r.recNo, r.date, r.status, r.name, r.kana, r.dob, r.tel, r.job, r.jobOther || '',
+          r.addr, r.idType, r.schoolName || '', r.idNum, r.staff,
+          it.cat, it.name, it.code, it.rank, it.tags, qty, it.price, boost, sub
         ].map(v => `"${String(v || '').replace(/"/g, '""')}"`);
         csv += cols.join(',') + '\n';
       });
