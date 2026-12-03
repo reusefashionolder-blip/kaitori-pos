@@ -237,7 +237,7 @@
   @media print {
     @page {
       size: A4 portrait;
-      margin: 12mm 14mm;
+      margin: 10mm 14mm;
     }
     body { background: #fff !important; padding: 0 !important; margin: 0 !important; }
     header, nav, main { display: none !important; }
@@ -252,52 +252,52 @@
       display: flex;
       justify-content: space-between;
       align-items: flex-end;
-      padding-bottom: 8px;
+      padding-bottom: 6px;
       border-bottom: 2.5px solid #000;
     }
     .slip-main-title {
-      font-size: 20pt;
+      font-size: 19pt;
       font-weight: 500;
       letter-spacing: 0.14em;
       padding-left: 16px;
     }
     .slip-shop-info {
-      font-size: 9.5pt;
-      line-height: 1.45;
+      font-size: 9pt;
+      line-height: 1.4;
       text-align: left;
     }
     .slip-meta-row1 {
       display: flex;
       justify-content: space-between;
       align-items: flex-start;
-      margin-top: 10px;
+      margin-top: 8px;
       padding: 0 12px;
     }
     .slip-sub-title {
-      font-size: 16pt;
+      font-size: 15pt;
       font-weight: 500;
       letter-spacing: 0.08em;
     }
     .slip-date {
-      font-size: 10.5pt;
-      padding-top: 4px;
+      font-size: 10pt;
+      padding-top: 3px;
     }
     .slip-method-box {
-      font-size: 10.5pt;
-      line-height: 1.6;
+      font-size: 10pt;
+      line-height: 1.5;
       text-align: left;
     }
     .slip-staff {
-      margin: 6px 0 10px;
+      margin: 4px 0 8px;
       padding-left: 34px;
-      font-size: 10.5pt;
+      font-size: 10pt;
     }
     .circle-mark {
       display: inline-block;
       border: 1.5px solid #000;
       border-radius: 50%;
       padding: 0 5px;
-      line-height: 1.35;
+      line-height: 1.3;
     }
 
     /* 伝票4列テーブル */
@@ -313,16 +313,16 @@
       print-color-adjust: exact;
       color: #000;
       font-weight: 700;
-      font-size: 10pt;
+      font-size: 9.5pt;
       text-align: center;
       border: 1px solid #000;
-      padding: 5px 6px;
+      padding: 4px 6px;
     }
     .slip-table td {
       border: 1px solid #000;
-      padding: 5px 8px;
-      font-size: 10pt;
-      height: 25px;
+      padding: 4px 8px;
+      font-size: 9.5pt;
+      height: 22px;
       vertical-align: middle;
     }
     .slip-table td.col-item {
@@ -335,7 +335,7 @@
       text-align: center;
     }
     .slip-table td.col-money {
-      padding: 5px 12px;
+      padding: 4px 10px;
     }
     .money-flex {
       display: flex;
@@ -350,26 +350,27 @@
 
     /* 下部お客様記入欄 */
     .slip-customer {
-      margin-top: 18px;
-      padding: 0 24px;
+      margin-top: 12px;
+      padding: 0 20px;
     }
     .cust-line {
       border-bottom: 1.5px solid #000;
-      padding: 10px 6px 4px;
-      font-size: 12pt;
+      padding: 6px 6px 3px;
+      font-size: 10.5pt;
       display: flex;
       align-items: baseline;
-      min-height: 36px;
+      min-height: 28px;
     }
     .cust-label {
       display: inline-block;
-      min-width: 96px;
-      letter-spacing: 0.1em;
+      min-width: 92px;
+      letter-spacing: 0.08em;
+      font-weight: 600;
     }
     .cust-val {
       flex: 1;
-      padding-left: 10px;
-      font-size: 11.5pt;
+      padding-left: 8px;
+      font-size: 10.5pt;
     }
   }
 </style>
@@ -383,7 +384,7 @@
     <span class="pwa-status" id="modeBadge">Prototype</span>
   </div>
   <div style="display:flex; gap:6px;">
-    <button type="button" class="btn btn-hold btn-sm" onclick="saveAsPending()">💾 査定中保存して次へ</button>
+    <button type="button" class="btn btn-hold btn-sm" onclick="saveAsPending()">💾 査定中で一時保存</button>
     <button type="button" class="btn btn-ghost btn-sm" onclick="startNewReception()">＋ 新規受付</button>
   </div>
 </header>
@@ -629,7 +630,7 @@
         <div>合計金額: <span class="summary-price" id="sumPrice">¥0</span></div>
       </div>
       <div class="grid-2">
-        <button type="button" class="btn btn-hold" onclick="saveAsPending()">💾 査定中として保存して次の人へ</button>
+        <button type="button" class="btn btn-hold" onclick="saveAsPending()">💾 査定中で一時保存</button>
         <button type="button" class="btn btn-primary" onclick="navTo('v-sign')">お客様提示・サイン画面へ ➔</button>
       </div>
     </div>
@@ -733,7 +734,7 @@
 
 </main>
 
-<!-- 印刷専用エリア（添付伝票レイアウト：古着買取 オーダー） -->
+<!-- 印刷専用エリア（添付伝票レイアウト：古着買取 オーダー + 顧客情報欄） -->
 <div id="printArea">
   <div class="slip-top">
     <div class="slip-main-title">古着買取 オーダー</div>
@@ -776,19 +777,23 @@
   <div class="slip-customer">
     <div class="cust-line">
       <span class="cust-label">氏名</span>
-      <span class="cust-val" id="pCustNameLine">       様   女 ・ 男</span>
+      <span class="cust-val" id="pCustNameLine">       様</span>
+    </div>
+    <div class="cust-line">
+      <span class="cust-label">性別</span>
+      <span class="cust-val" id="pCustGenderLine">女 ・ 男</span>
     </div>
     <div class="cust-line">
       <span class="cust-label">生年月日</span>
       <span class="cust-val" id="pCustDobLine">    年   月   日</span>
     </div>
     <div class="cust-line">
-      <span class="cust-label">ご住所</span>
-      <span class="cust-val" id="pCustAddrLine">〒</span>
+      <span class="cust-label">電話番号</span>
+      <span class="cust-val" id="pCustTelLine"></span>
     </div>
     <div class="cust-line">
-      <span class="cust-label">連絡先</span>
-      <span class="cust-val" id="pCustTelLine"></span>
+      <span class="cust-label">住所</span>
+      <span class="cust-val" id="pCustAddrLine">〒</span>
     </div>
     <div class="cust-line">
       <span class="cust-label">ご職業</span>
@@ -1141,7 +1146,7 @@
     fitCanvas();
   }
 
-  // 伝票レイアウトでの印刷処理（添付画像準拠）
+  // 伝票レイアウトでの印刷処理（添付画像準拠 + 性別・生年月日・電話番号・住所・ご職業 記入印字）
   function printEstimateSheet() {
     const now = new Date();
     const weeks = ['日', '月', '火', '水', '木', '金', '土'];
@@ -1166,7 +1171,7 @@
 
     // 4列明細テーブル（項目 / 数量 / 単価 / 金額）＋ 空行 ＋ 合計行
     const totalPrice = currentItems.reduce((s, i) => s + getItemTotals(i).finalSub, 0);
-    const minRows = 14;
+    const minRows = 12;
     let rowsHtml = '';
 
     currentItems.forEach(it => {
@@ -1182,7 +1187,6 @@
       `;
     });
 
-    // 空欄行の補充
     const emptyCount = Math.max(2, minRows - currentItems.length - 1);
     for (let k = 0; k < emptyCount; k++) {
       rowsHtml += `
@@ -1195,7 +1199,6 @@
       `;
     }
 
-    // 合計行（伝票2枚目のように単価欄に「合計」、金額欄に「¥ 合計額」）
     rowsHtml += `
       <tr>
         <td class="col-item"></td>
@@ -1206,15 +1209,18 @@
     `;
     document.getElementById('printSlipBody').innerHTML = rowsHtml;
 
-    // お客様情報欄の組み立て
+    // 氏名
     const cName = document.getElementById('cName').value.trim();
+    document.getElementById('pCustNameLine').textContent = cName ? `${cName} 様` : '       様';
+
+    // 性別
     const gender = document.querySelector('#genderChips .active').textContent.trim();
     const genderHtml = ['女', '男'].map(g =>
       g === gender ? `<span class="circle-mark">${g}</span>` : g
     ).join(' ・ ');
-    const namePart = cName ? `${escapeHtml(cName)} 様` : '       様';
-    document.getElementById('pCustNameLine').innerHTML = `${namePart}   ${genderHtml}`;
+    document.getElementById('pCustGenderLine').innerHTML = genderHtml;
 
+    // 生年月日
     const dobVal = document.getElementById('cDob').value;
     if (dobVal) {
       const [dy, dm, dd] = dobVal.split('-');
@@ -1223,12 +1229,15 @@
       document.getElementById('pCustDobLine').textContent = '    年   月   日';
     }
 
-    const addr = document.getElementById('cAddr').value.trim();
-    document.getElementById('pCustAddrLine').textContent = addr ? (addr.startsWith('〒') ? addr : `〒 ${addr}`) : '〒';
-
+    // 電話番号
     const tel = document.getElementById('cTel').value.trim();
     document.getElementById('pCustTelLine').textContent = tel;
 
+    // 住所
+    const addr = document.getElementById('cAddr').value.trim();
+    document.getElementById('pCustAddrLine').textContent = addr ? (addr.startsWith('〒') ? addr : `〒 ${addr}`) : '〒';
+
+    // ご職業
     const job = document.getElementById('cJob').value;
     const jobOther = document.getElementById('cJobOther').value.trim();
     const mainJobs = ['学生', '会社員', '主婦', '自営業'];
@@ -1277,7 +1286,7 @@
     };
   }
 
-  // 査定中として一時保存して次の人の受付へ移る
+  // 査定中で一時保存して次の人の受付へ移る
   function saveAsPending() {
     const name = document.getElementById('cName').value.trim();
     if (!name && currentItems.length === 0) {
@@ -1292,7 +1301,7 @@
     }
     localStorage.setItem('pos_kaitori_pending', JSON.stringify(pendingRecords));
     renderPending();
-    alert(`受付No: ${recNo}（${draft.name} 様）を「査定中一覧」に保存しました。\n続けて次のお客様の受付・査定を入力できます。`);
+    alert(`受付No: ${recNo}（${draft.name} 様）を「査定中一覧」に一時保存しました。\n続けて次のお客様の受付・査定を入力できます。`);
     resetFormToNew();
     navTo('v-cust');
   }
