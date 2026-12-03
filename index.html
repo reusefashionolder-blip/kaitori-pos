@@ -229,6 +229,50 @@
     color: #cbd5e1; font-weight: 700; font-size: 1.1rem; pointer-events: none;
   }
 
+  /* 完了履歴の買取表プレビューモーダル */
+  .modal-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.6);
+    z-index: 300;
+    padding: 16px;
+    overflow-y: auto;
+  }
+  .modal-backdrop.open {
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+  }
+  .modal-card {
+    background: #fff;
+    border-radius: 14px;
+    width: 100%;
+    max-width: 780px;
+    padding: 18px;
+    margin: auto;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25);
+  }
+  .modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    padding-bottom: 10px;
+    margin-bottom: 12px;
+    border-bottom: 2px solid #f1f5f9;
+  }
+  .preview-meta {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-size: 0.88rem;
+    line-height: 1.6;
+    margin-bottom: 12px;
+  }
+
   /* =========================================================
      印刷専用エリア（古着買取 オーダー 伝票レイアウト準拠）
      ========================================================= */
@@ -240,7 +284,7 @@
       margin: 10mm 14mm;
     }
     body { background: #fff !important; padding: 0 !important; margin: 0 !important; }
-    header, nav, main { display: none !important; }
+    header, nav, main, .modal-backdrop { display: none !important; }
 
     #printArea {
       display: block !important;
@@ -348,10 +392,15 @@
       letter-spacing: 0.25em;
     }
 
-    /* 下部お客様記入欄 */
+    /* 下部お客様記入欄（2ページ目以降には出さない） */
     .slip-customer {
       margin-top: 12px;
       padding: 0 20px;
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+    .slip-customer.page2-hide {
+      display: none !important;
     }
     .cust-line {
       border-bottom: 1.5px solid #000;
@@ -724,7 +773,7 @@
       <div style="overflow-x:auto;">
         <table>
           <thead>
-            <tr><th>受付No</th><th>日時</th><th>お客様名</th><th>点数</th><th class="num">合計額</th><th>状態</th></tr>
+            <tr><th>受付No</th><th>日時</th><th>お客様名</th><th>点数</th><th class="num">合計額</th><th>状態</th><th>買取表</th></tr>
           </thead>
           <tbody id="histTable"></tbody>
         </table>
@@ -734,7 +783,41 @@
 
 </main>
 
-<!-- 印刷専用エリア（添付伝票レイアウト：古着買取 オーダー + 顧客情報欄） -->
+<!-- 完了履歴用 買取表プレビューモーダル -->
+<div id="previewModal" class="modal-backdrop" onclick="if(event.target===this) closePreviewModal()">
+  <div class="modal-card">
+    <div class="modal-header">
+      <span style="font-weight:800; font-size:1.05rem;">お買取表プレビュー（<span id="prevRecNo">----</span>）</span>
+      <div style="display:flex; gap:6px; flex-wrap:wrap;">
+        <button type="button" class="btn btn-primary btn-sm" onclick="printFromPreview()">🖨 この買取表を印刷</button>
+        <button type="button" class="btn btn-ghost btn-sm" onclick="closePreviewModal()">閉じる</button>
+      </div>
+    </div>
+
+    <div class="preview-meta" id="prevMeta"></div>
+
+    <div style="overflow-x:auto;">
+      <table>
+        <thead>
+          <tr>
+            <th>項目</th>
+            <th style="text-align:center;">数量</th>
+            <th class="num">単価</th>
+            <th class="num">金額</th>
+          </tr>
+        </thead>
+        <tbody id="prevTableBody"></tbody>
+      </table>
+    </div>
+
+    <div class="summary-box" style="margin-bottom:0;">
+      <div>合計 <strong id="prevCount">0</strong> 点</div>
+      <div>合計金額: <span class="summary-price" id="prevTotal">¥0</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- 印刷専用エリア（古着買取 オーダー + 顧客情報欄） -->
 <div id="printArea">
   <div class="slip-top">
     <div class="slip-main-title">古着買取 オーダー</div>
@@ -774,7 +857,7 @@
     <tbody id="printSlipBody"></tbody>
   </table>
 
-  <div class="slip-customer">
+  <div class="slip-customer" id="printCustomerSection">
     <div class="cust-line">
       <span class="cust-label">氏名</span>
       <span class="cust-val" id="pCustNameLine">       様</span>
@@ -808,6 +891,7 @@
   let pendingRecords = JSON.parse(localStorage.getItem('pos_kaitori_pending') || '[]');
   let records = JSON.parse(localStorage.getItem('pos_kaitori_records') || '[]');
   let signed = false;
+  let previewTargetRecord = null;
 
   const categoryExamples = {
     '衣類・古着': '例：NIKE エアフォース1 27cm / ユニクロ 半袖 / 肌着',
@@ -910,6 +994,7 @@
     if (btn) btn.classList.add('active');
     if (id === 'v-sign') buildConfirmView();
     if (id === 'v-pend') renderPending();
+    if (id === 'v-hist') renderHistory();
   }
 
   function navTo(id) {
@@ -1146,8 +1231,8 @@
     fitCanvas();
   }
 
-  // 伝票レイアウトでの印刷処理（添付画像準拠 + 性別・生年月日・電話番号・住所・ご職業 記入印字）
-  function printEstimateSheet() {
+  // 印刷エリアの描画（顧客情報は1ページ目用のみ描画し、2ページ目以降には出さない）
+  function populatePrintAreaFromData(dataObj) {
     const now = new Date();
     const weeks = ['日', '月', '火', '水', '木', '金', '土'];
     const y = now.getFullYear();
@@ -1160,22 +1245,30 @@
     document.getElementById('pDateText').textContent = `査定年月日：${y}年 ${m}月 ${d}日（${w}）`;
     document.getElementById('pTimeText').textContent = `査定時刻  ：${hh}:${mm}`;
 
-    const method = document.querySelector('#methodChips .active').textContent.trim();
+    const method = dataObj.method || '持込';
     const methodsHtml = ['持込', '出張', '宅配'].map(md =>
       md === method ? `<span class="circle-mark">${md}</span>` : md
     ).join(' ・ ');
     document.getElementById('pMethodText').innerHTML = `査定方法 ： ${methodsHtml}`;
 
-    const staff = document.getElementById('cStaff').value.trim();
+    const staff = (dataObj.staff || '').trim();
     document.getElementById('pStaffText').textContent = staff ? ` ${staff}` : '';
 
-    // 4列明細テーブル（項目 / 数量 / 単価 / 金額）＋ 空行 ＋ 合計行
-    const totalPrice = currentItems.reduce((s, i) => s + getItemTotals(i).finalSub, 0);
+    const items = dataObj.items || [];
+    const totalPrice = items.reduce((s, i) => {
+      const qty = i.qty || 1;
+      const unitFinal = i.price + (i.boost || 0);
+      return s + unitFinal * qty;
+    }, 0);
+
     const minRows = 12;
     let rowsHtml = '';
 
-    currentItems.forEach(it => {
-      const { qty, unitFinal, boostSub, finalSub } = getItemTotals(it);
+    items.forEach(it => {
+      const qty = it.qty || 1;
+      const unitFinal = it.price + (it.boost || 0);
+      const boostSub = (it.boost || 0) * qty;
+      const finalSub = unitFinal * qty;
       const label = boostSub > 0 ? `${escapeHtml(it.name)}（UP込）` : escapeHtml(it.name);
       rowsHtml += `
         <tr>
@@ -1187,7 +1280,7 @@
       `;
     });
 
-    const emptyCount = Math.max(2, minRows - currentItems.length - 1);
+    const emptyCount = Math.max(2, minRows - items.length - 1);
     for (let k = 0; k < emptyCount; k++) {
       rowsHtml += `
         <tr>
@@ -1210,18 +1303,18 @@
     document.getElementById('printSlipBody').innerHTML = rowsHtml;
 
     // 氏名
-    const cName = document.getElementById('cName').value.trim();
+    const cName = (dataObj.name && dataObj.name !== '名称未設定') ? dataObj.name.trim() : '';
     document.getElementById('pCustNameLine').textContent = cName ? `${cName} 様` : '       様';
 
     // 性別
-    const gender = document.querySelector('#genderChips .active').textContent.trim();
+    const gender = (dataObj.gender || '未選択').trim();
     const genderHtml = ['女', '男'].map(g =>
       g === gender ? `<span class="circle-mark">${g}</span>` : g
     ).join(' ・ ');
     document.getElementById('pCustGenderLine').innerHTML = genderHtml;
 
     // 生年月日
-    const dobVal = document.getElementById('cDob').value;
+    const dobVal = (dataObj.dob || '').trim();
     if (dobVal) {
       const [dy, dm, dd] = dobVal.split('-');
       document.getElementById('pCustDobLine').textContent = `${dy} 年 ${Number(dm)} 月 ${Number(dd)} 日`;
@@ -1230,16 +1323,15 @@
     }
 
     // 電話番号
-    const tel = document.getElementById('cTel').value.trim();
-    document.getElementById('pCustTelLine').textContent = tel;
+    document.getElementById('pCustTelLine').textContent = (dataObj.tel || '').trim();
 
     // 住所
-    const addr = document.getElementById('cAddr').value.trim();
+    const addr = (dataObj.addr || '').trim();
     document.getElementById('pCustAddrLine').textContent = addr ? (addr.startsWith('〒') ? addr : `〒 ${addr}`) : '〒';
 
     // ご職業
-    const job = document.getElementById('cJob').value;
-    const jobOther = document.getElementById('cJobOther').value.trim();
+    const job = (dataObj.job || '').trim();
+    const jobOther = (dataObj.jobOther || '').trim();
     const mainJobs = ['学生', '会社員', '主婦', '自営業'];
     const jobListHtml = mainJobs.map(j =>
       j === job ? `<span class="circle-mark">${j}</span>` : j
@@ -1248,7 +1340,87 @@
     const otherText = job === 'その他' ? escapeHtml(jobOther) : (isOther ? escapeHtml(job) : '    ');
     const otherLabel = isOther ? `<span class="circle-mark">その他</span>` : 'その他';
     document.getElementById('pCustJobLine').innerHTML = `${jobListHtml} ・ ${otherLabel}（ ${otherText || '    '} ）`;
+  }
 
+  // 印刷時に2ページ目以降へ顧客情報欄（.slip-customer）が回り込まないように制御
+  window.addEventListener('beforeprint', () => {
+    const custEl = document.getElementById('printCustomerSection');
+    if (!custEl) return;
+    custEl.classList.remove('page2-hide');
+    // A4縦（約1050px相当）を超過して2ページ目以降へ押し出される場合は非表示にする
+    const totalHeight = document.getElementById('printArea').scrollHeight;
+    if (totalHeight > 1060) {
+      custEl.classList.add('page2-hide');
+    }
+  });
+
+  window.addEventListener('afterprint', () => {
+    const custEl = document.getElementById('printCustomerSection');
+    if (custEl) custEl.classList.remove('page2-hide');
+  });
+
+  // ③提示・サイン画面からの印刷
+  function printEstimateSheet() {
+    const currentObj = collectCurrentData('査定中');
+    populatePrintAreaFromData(currentObj);
+    window.print();
+  }
+
+  // 完了履歴の「プレビュー」ボタン押下時
+  function openHistoryPreview(idx) {
+    const rec = records[idx];
+    if (!rec) return;
+    previewTargetRecord = rec;
+
+    document.getElementById('prevRecNo').textContent = rec.recNo;
+    const jobDisplay = rec.job === 'その他' && rec.jobOther ? `その他（${rec.jobOther}）` : (rec.job || '-');
+    const schoolDisplay = rec.idType === '学生証' && rec.schoolName ? ` ／ 学校名: ${rec.schoolName}` : '';
+
+    document.getElementById('prevMeta').innerHTML = `
+      <strong>お客様名:</strong> ${escapeHtml(rec.name)} 様 ／ <strong>状態:</strong> ${escapeHtml(rec.status)} ／ <strong>日時:</strong> ${escapeHtml(rec.date)}<br>
+      <strong>査定方法:</strong> ${escapeHtml(rec.method || '持込')} ／ <strong>担当:</strong> ${escapeHtml(rec.staff || '-')} ／ <strong>性別:</strong> ${escapeHtml(rec.gender || '未選択')}<br>
+      <strong>生年月日:</strong> ${escapeHtml(rec.dob || '-')} ／ <strong>電話番号:</strong> ${escapeHtml(rec.tel || '-')} ／ <strong>ご職業:</strong> ${escapeHtml(jobDisplay)}<br>
+      <strong>住所:</strong> ${escapeHtml(rec.addr || '-')} ／ <strong>本人確認:</strong> ${escapeHtml(rec.idType || '-')}${escapeHtml(schoolDisplay)}
+    `;
+
+    const items = rec.items || [];
+    const totalCount = items.reduce((s, i) => s + (i.qty || 1), 0);
+    const totalPrice = items.reduce((s, i) => {
+      const qty = i.qty || 1;
+      const unitFinal = i.price + (i.boost || 0);
+      return s + unitFinal * qty;
+    }, 0);
+
+    document.getElementById('prevCount').textContent = totalCount;
+    document.getElementById('prevTotal').textContent = `¥${totalPrice.toLocaleString()}`;
+
+    document.getElementById('prevTableBody').innerHTML = items.map(it => {
+      const qty = it.qty || 1;
+      const unitFinal = it.price + (it.boost || 0);
+      const boostSub = (it.boost || 0) * qty;
+      const finalSub = unitFinal * qty;
+      const upNote = boostSub > 0 ? ` <span class="boost-badge">UP込</span>` : '';
+      return `
+        <tr>
+          <td>${escapeHtml(it.name)}${upNote}</td>
+          <td style="text-align:center;">${qty}</td>
+          <td class="num">¥${unitFinal.toLocaleString()}</td>
+          <td class="num">¥${finalSub.toLocaleString()}</td>
+        </tr>
+      `;
+    }).join('');
+
+    document.getElementById('previewModal').classList.add('open');
+  }
+
+  function closePreviewModal() {
+    document.getElementById('previewModal').classList.remove('open');
+    previewTargetRecord = null;
+  }
+
+  function printFromPreview() {
+    if (!previewTargetRecord) return;
+    populatePrintAreaFromData(previewTargetRecord);
     window.print();
   }
 
@@ -1479,10 +1651,10 @@
   function renderHistory() {
     const tbody = document.getElementById('histTable');
     if (records.length === 0) {
-      tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:#94a3b8;">履歴なし</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:#94a3b8;">履歴なし</td></tr>`;
       return;
     }
-    tbody.innerHTML = records.map(r => `
+    tbody.innerHTML = records.map((r, idx) => `
       <tr>
         <td><code>${escapeHtml(r.recNo)}</code></td>
         <td><small>${escapeHtml(r.date)}</small></td>
@@ -1490,6 +1662,7 @@
         <td>${r.count}点</td>
         <td class="num">¥${r.total.toLocaleString()}</td>
         <td style="font-weight:700; color:${r.status==='買取成立'?'var(--success)':'var(--danger)'}">${escapeHtml(r.status)}</td>
+        <td><button type="button" class="btn btn-ghost btn-sm" onclick="openHistoryPreview(${idx})">プレビュー</button></td>
       </tr>
     `).join('');
   }
