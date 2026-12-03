@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-title" content="店頭・宅配買取POS">
 <meta name="theme-color" content="#0f172a">
 <link rel="manifest" href="./manifest.json">
-<title>買取POS システム</title>
+<title>古着買取POS システム</title>
 <style>
   :root {
     --primary: #0284c7;
@@ -148,7 +148,7 @@
   /* タッチ選択チップ */
   .chip-group { display: flex; flex-wrap: wrap; gap: 8px; }
   .chip {
-    flex: 1; min-width: 82px; padding: 11px 8px; text-align: center;
+    flex: 1; min-width: 78px; padding: 11px 8px; text-align: center;
     border: 1.5px solid var(--border); border-radius: 10px; background: #fff;
     font-weight: 700; font-size: 0.9rem; cursor: pointer; user-select: none;
   }
@@ -229,23 +229,148 @@
     color: #cbd5e1; font-weight: 700; font-size: 1.1rem; pointer-events: none;
   }
 
-  /* 印刷時のみ表示される要素（通常は非表示） */
+  /* =========================================================
+     印刷専用エリア（古着買取 オーダー 伝票レイアウト準拠）
+     ========================================================= */
   #printArea { display: none; }
 
   @media print {
-    body { background: #fff !important; padding: 0 !important; }
+    @page {
+      size: A4 portrait;
+      margin: 12mm 14mm;
+    }
+    body { background: #fff !important; padding: 0 !important; margin: 0 !important; }
     header, nav, main { display: none !important; }
+
     #printArea {
       display: block !important;
-      padding: 16px;
-      color: #0f172a;
+      font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic", "Meiryo", sans-serif;
+      color: #000;
+      width: 100%;
     }
-    #printArea h1 { font-size: 1.3rem; margin: 0 0 8px; }
-    #printArea .meta { font-size: 0.9rem; margin-bottom: 14px; color: #334155; }
-    #printArea table { width: 100%; border-collapse: collapse; margin-bottom: 14px; }
-    #printArea th, #printArea td { border: 1px solid #64748b; padding: 7px 9px; font-size: 0.88rem; }
-    #printArea th { background: #f1f5f9 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-    #printArea .print-total { font-size: 1.15rem; font-weight: 800; text-align: right; margin-top: 8px; }
+    .slip-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      padding-bottom: 8px;
+      border-bottom: 2.5px solid #000;
+    }
+    .slip-main-title {
+      font-size: 20pt;
+      font-weight: 500;
+      letter-spacing: 0.14em;
+      padding-left: 16px;
+    }
+    .slip-shop-info {
+      font-size: 9.5pt;
+      line-height: 1.45;
+      text-align: left;
+    }
+    .slip-meta-row1 {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-top: 10px;
+      padding: 0 12px;
+    }
+    .slip-sub-title {
+      font-size: 16pt;
+      font-weight: 500;
+      letter-spacing: 0.08em;
+    }
+    .slip-date {
+      font-size: 10.5pt;
+      padding-top: 4px;
+    }
+    .slip-method-box {
+      font-size: 10.5pt;
+      line-height: 1.6;
+      text-align: left;
+    }
+    .slip-staff {
+      margin: 6px 0 10px;
+      padding-left: 34px;
+      font-size: 10.5pt;
+    }
+    .circle-mark {
+      display: inline-block;
+      border: 1.5px solid #000;
+      border-radius: 50%;
+      padding: 0 5px;
+      line-height: 1.35;
+    }
+
+    /* 伝票4列テーブル */
+    .slip-table {
+      width: 100%;
+      border-collapse: collapse;
+      border: 1.5px solid #000;
+      table-layout: fixed;
+    }
+    .slip-table th {
+      background: #b5b5b5 !important;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+      color: #000;
+      font-weight: 700;
+      font-size: 10pt;
+      text-align: center;
+      border: 1px solid #000;
+      padding: 5px 6px;
+    }
+    .slip-table td {
+      border: 1px solid #000;
+      padding: 5px 8px;
+      font-size: 10pt;
+      height: 25px;
+      vertical-align: middle;
+    }
+    .slip-table td.col-item {
+      text-align: left;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+    .slip-table td.col-qty {
+      text-align: center;
+    }
+    .slip-table td.col-money {
+      padding: 5px 12px;
+    }
+    .money-flex {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      width: 100%;
+    }
+    .slip-total-label {
+      font-weight: 700;
+      letter-spacing: 0.25em;
+    }
+
+    /* 下部お客様記入欄 */
+    .slip-customer {
+      margin-top: 18px;
+      padding: 0 24px;
+    }
+    .cust-line {
+      border-bottom: 1.5px solid #000;
+      padding: 10px 6px 4px;
+      font-size: 12pt;
+      display: flex;
+      align-items: baseline;
+      min-height: 36px;
+    }
+    .cust-label {
+      display: inline-block;
+      min-width: 96px;
+      letter-spacing: 0.1em;
+    }
+    .cust-val {
+      flex: 1;
+      padding-left: 10px;
+      font-size: 11.5pt;
+    }
   }
 </style>
 </head>
@@ -253,7 +378,7 @@
 
 <header>
   <div class="header-left">
-    <span class="header-title">店頭・宅配買取POS</span>
+    <span class="header-title">古着買取POS</span>
     <span class="rec-badge" id="recNoBadge">----</span>
     <span class="pwa-status" id="modeBadge">Prototype</span>
   </div>
@@ -276,7 +401,27 @@
   <!-- ① 受付情報 -->
   <section id="v-cust" class="view active">
     <div class="card">
-      <div class="card-header">お客様情報（古物台帳）</div>
+      <div class="card-header">査定方法・お客様情報（古物台帳）</div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label>査定方法 <span class="req">必須</span></label>
+          <div class="chip-group" id="methodChips">
+            <div class="chip active" onclick="pickChip(this, 'methodChips')">持込</div>
+            <div class="chip" onclick="pickChip(this, 'methodChips')">出張</div>
+            <div class="chip" onclick="pickChip(this, 'methodChips')">宅配</div>
+          </div>
+        </div>
+        <div class="field">
+          <label>性別</label>
+          <div class="chip-group" id="genderChips">
+            <div class="chip active" onclick="pickChip(this, 'genderChips')">未選択</div>
+            <div class="chip" onclick="pickChip(this, 'genderChips')">女</div>
+            <div class="chip" onclick="pickChip(this, 'genderChips')">男</div>
+          </div>
+        </div>
+      </div>
+
       <div class="grid-2">
         <div class="field">
           <label>お名前 <span class="req">必須</span></label>
@@ -302,12 +447,12 @@
           <label>ご職業 <span class="req">必須</span></label>
           <select id="cJob" onchange="toggleJobOther()">
             <option value="">選択してください</option>
-            <option>会社員</option>
-            <option>公務員</option>
-            <option>自営業</option>
-            <option>パート・アルバイト</option>
             <option>学生</option>
-            <option>無職・主婦</option>
+            <option>会社員</option>
+            <option>主婦</option>
+            <option>自営業</option>
+            <option>公務員</option>
+            <option>パート・アルバイト</option>
             <option value="その他">その他</option>
           </select>
         </div>
@@ -321,7 +466,7 @@
 
       <div class="field">
         <label>現住所 <span class="req">必須</span></label>
-        <input type="text" id="cAddr" placeholder="東京都八王子市〇〇 1-2-3">
+        <input type="text" id="cAddr" placeholder="〒193-0053 東京都八王子市〇〇 1-2-3">
       </div>
     </div>
 
@@ -352,7 +497,7 @@
         </div>
         <div class="field">
           <label>査定担当スタッフ</label>
-          <input type="text" id="cStaff" value="スタッフA">
+          <input type="text" id="cStaff" placeholder="例：川尻、小川">
         </div>
       </div>
     </div>
@@ -378,8 +523,8 @@
 
       <div class="grid-2">
         <div class="field">
-          <label>商品名 / ブランド / メーカー <span class="req">必須</span></label>
-          <input type="text" id="iName" placeholder="例：NIKE エアフォース1 27cm / THE NORTH FACE ヌプシ" autocomplete="off"
+          <label>項目 / 商品名 / ブランド <span class="req">必須</span></label>
+          <input type="text" id="iName" placeholder="例：NIKE エアフォース1 27cm / ユニクロ 半袖" autocomplete="off"
                  onfocus="showSuggestions()" oninput="showSuggestions()">
           <div class="suggest-list" id="suggestList"></div>
         </div>
@@ -418,7 +563,7 @@
           <input type="number" id="iPrice" placeholder="0" style="font-size:1.25rem; font-weight:800; text-align:right;">
         </div>
         <div class="field" style="margin-bottom:0;">
-          <label>個数 <span class="req">必須</span></label>
+          <label>数量 <span class="req">必須</span></label>
           <div style="display:flex; gap:6px;">
             <input type="number" id="iQty" value="1" min="1" style="font-size:1.2rem; font-weight:800; text-align:center;">
             <button type="button" class="btn btn-ghost btn-sm" onclick="changeQty(-1)">-1</button>
@@ -466,13 +611,13 @@
               <th style="width:36px;">対象</th>
               <th>No</th>
               <th>カテゴリ</th>
-              <th style="min-width:150px;">商品名</th>
+              <th style="min-width:150px;">項目（商品名）</th>
               <th>ランク</th>
               <th style="min-width:110px;">備考</th>
-              <th style="width:68px;">個数</th>
+              <th style="width:68px;">数量</th>
               <th class="num" style="min-width:95px;">単価(元値)</th>
               <th class="num">UP額</th>
-              <th class="num">小計</th>
+              <th class="num">金額</th>
               <th></th>
             </tr>
           </thead>
@@ -480,7 +625,7 @@
         </table>
       </div>
       <div class="summary-box">
-        <div>合計点数: <strong id="sumCount">0</strong> 点</div>
+        <div>合計数量: <strong id="sumCount">0</strong> 点</div>
         <div>合計金額: <span class="summary-price" id="sumPrice">¥0</span></div>
       </div>
       <div class="grid-2">
@@ -494,29 +639,27 @@
   <section id="v-sign" class="view">
     <div class="card">
       <div class="card-header">
-        <span>買取査定明細書（お客様確認用）</span>
+        <span>お買取表（お客様確認・印刷）</span>
         <div style="display:flex; gap:6px; flex-wrap:wrap;">
           <button type="button" class="btn btn-hold btn-sm" onclick="saveAsPending()">💾 査定中で一時保存</button>
-          <button type="button" id="printBtn" class="btn btn-primary btn-sm" onclick="printEstimateSheet()">🖨 査定表を印刷</button>
+          <button type="button" id="printBtn" class="btn btn-primary btn-sm" onclick="printEstimateSheet()">🖨 お買取表を印刷</button>
         </div>
       </div>
-      <p><strong id="dispCustName">----</strong> 様 （受付No: <span id="dispRecNo">----</span>）</p>
+      <p><strong id="dispCustName">----</strong> 様 （受付No: <span id="dispRecNo">----</span> ／ 査定方法: <span id="dispMethod">持込</span>）</p>
       <table>
         <thead>
           <tr>
-            <th>カテゴリ</th>
-            <th>商品名</th>
-            <th>ランク</th>
-            <th class="num">元値</th>
-            <th class="num">金額アップ</th>
-            <th class="num">査定額</th>
+            <th>項目</th>
+            <th style="text-align:center;">数量</th>
+            <th class="num">単価</th>
+            <th class="num">金額</th>
           </tr>
         </thead>
         <tbody id="confirmTable"></tbody>
       </table>
       <div class="summary-box">
         <div>合計 <strong id="dispCount">0</strong> 点</div>
-        <div>お支払い額: <span class="summary-price" id="dispTotal">¥0</span></div>
+        <div>合計金額: <span class="summary-price" id="dispTotal">¥0</span></div>
       </div>
 
       <div style="background:#f8fafc; padding:12px; border-radius:8px; font-size:0.82rem; color:#475569; margin-bottom:14px;">
@@ -590,24 +733,68 @@
 
 </main>
 
-<!-- 印刷専用エリア -->
+<!-- 印刷専用エリア（添付伝票レイアウト：古着買取 オーダー） -->
 <div id="printArea">
-  <h1>買取査定表</h1>
-  <div class="meta">受付No: <strong id="pRecNo">----</strong> ／ お客様名: <strong id="pCustName">----</strong> 様</div>
-  <table>
+  <div class="slip-top">
+    <div class="slip-main-title">古着買取 オーダー</div>
+    <div class="slip-shop-info">
+      〒193-0053<br>
+      東京都八王子市八幡町2-17 エイラクビル4階<br>
+      TEL042-686-0831
+    </div>
+  </div>
+
+  <div class="slip-meta-row1">
+    <div class="slip-sub-title">お買取表</div>
+    <div class="slip-date" id="pDateText">査定年月日：2026年 12月 3日（木）</div>
+    <div class="slip-method-box">
+      <div id="pTimeText">査定時刻  ：</div>
+      <div id="pMethodText">査定方法 ： 持込 ・ 出張 ・ 宅配</div>
+    </div>
+  </div>
+
+  <div class="slip-staff">担当者：<span id="pStaffText"></span></div>
+
+  <table class="slip-table">
+    <colgroup>
+      <col style="width: 34%;">
+      <col style="width: 18%;">
+      <col style="width: 24%;">
+      <col style="width: 24%;">
+    </colgroup>
     <thead>
       <tr>
-        <th>カテゴリ</th>
-        <th>商品名</th>
-        <th style="text-align:center;">ランク</th>
-        <th style="text-align:right;">元値</th>
-        <th style="text-align:right;">金額アップ</th>
-        <th style="text-align:right;">査定額</th>
+        <th>項目</th>
+        <th>数量</th>
+        <th>単価</th>
+        <th>金額</th>
       </tr>
     </thead>
-    <tbody id="printTableBody"></tbody>
+    <tbody id="printSlipBody"></tbody>
   </table>
-  <div class="print-total">合計 <span id="pCount">0</span> 点 ／ お支払い額: <span id="pTotal">¥0</span></div>
+
+  <div class="slip-customer">
+    <div class="cust-line">
+      <span class="cust-label">氏名</span>
+      <span class="cust-val" id="pCustNameLine">       様   女 ・ 男</span>
+    </div>
+    <div class="cust-line">
+      <span class="cust-label">生年月日</span>
+      <span class="cust-val" id="pCustDobLine">    年   月   日</span>
+    </div>
+    <div class="cust-line">
+      <span class="cust-label">ご住所</span>
+      <span class="cust-val" id="pCustAddrLine">〒</span>
+    </div>
+    <div class="cust-line">
+      <span class="cust-label">連絡先</span>
+      <span class="cust-val" id="pCustTelLine"></span>
+    </div>
+    <div class="cust-line">
+      <span class="cust-label">ご職業</span>
+      <span class="cust-val" id="pCustJobLine">学生 ・ 会社員 ・ 主婦 ・ 自営業 ・ その他（    ）</span>
+    </div>
+  </div>
 </div>
 
 <script>
@@ -618,7 +805,7 @@
   let signed = false;
 
   const categoryExamples = {
-    '衣類・古着': '例：NIKE エアフォース1 27cm / THE NORTH FACE ヌプシ',
+    '衣類・古着': '例：NIKE エアフォース1 27cm / ユニクロ 半袖 / 肌着',
     'ブランド': '例：ティファニー オープンハート ネックレス / ルイヴィトン 長財布',
     '家電・スマホ': '例：Apple iPhone 15 Pro 256GB / Dyson V12 コードレス掃除機',
     'ホビー・トレカ': '例：ポケモンカード ピカチュウ SAR / ガンプラ MG 1/100',
@@ -637,7 +824,7 @@
     'NIKE (ナイキ)', 'NIKE エアフォース1', 'NIKE エアマックス95', 'NIKE ダンク LOW',
     'adidas (アディダス)', 'adidas スタンスミス', 'adidas サンバ',
     'THE NORTH FACE (ザ・ノース・フェイス)', 'THE NORTH FACE ヌプシジャケット', 'THE NORTH FACE バルトロライトジャケット',
-    'Supreme (シュプリーム)', 'patagonia (パタゴニア)', 'UNIQLO (ユニクロ)', 'STUSSY (ステューシー)',
+    'Supreme (シュプリーム)', 'patagonia (パタゴニア)', 'UNIQLO (ユニクロ)', 'ユニクロ 半袖', 'STUSSY (ステューシー)',
     'Apple iPhone 15', 'Apple iPhone 14', 'Apple iPad Air', 'Apple AirPods Pro', 'Apple Watch',
     'SONY ワイヤレスイヤホン', 'SONY PlayStation 5', 'Nintendo Switch 有機ELモデル',
     'Dyson (ダイソン) 掃除機', 'Panasonic ドライヤー ナノケア', 'BALMUDA トースター',
@@ -768,7 +955,7 @@
     const name = document.getElementById('iName').value.trim();
     const price = parseInt(document.getElementById('iPrice').value, 10);
     const qty = Math.max(1, parseInt(document.getElementById('iQty').value || '1', 10));
-    if (!name) return alert('商品名を入力してください');
+    if (!name) return alert('項目（商品名）を入力してください');
     if (isNaN(price) || price < 0) return alert('単価を入力してください');
 
     const cat = document.querySelector('#catChips .active').textContent;
@@ -863,9 +1050,10 @@
 
   function getItemTotals(it) {
     const qty = it.qty || 1;
+    const unitFinal = it.price + (it.boost || 0);
     const baseSub = it.price * qty;
     const boostSub = (it.boost || 0) * qty;
-    return { qty, baseSub, boostSub, finalSub: baseSub + boostSub };
+    return { qty, unitFinal, baseSub, boostSub, finalSub: baseSub + boostSub };
   }
 
   function renderItems() {
@@ -932,54 +1120,125 @@
   function buildConfirmView() {
     document.getElementById('dispCustName').textContent = document.getElementById('cName').value || 'お客様';
     document.getElementById('dispRecNo').textContent = recNo;
+    document.getElementById('dispMethod').textContent = document.querySelector('#methodChips .active').textContent.trim();
+
     const totalCount = currentItems.reduce((s, i) => s + (i.qty || 1), 0);
     const totalPrice = currentItems.reduce((s, i) => s + getItemTotals(i).finalSub, 0);
     document.getElementById('dispCount').textContent = totalCount;
     document.getElementById('dispTotal').textContent = `¥${totalPrice.toLocaleString()}`;
 
     document.getElementById('confirmTable').innerHTML = currentItems.map(it => {
-      const { qty, baseSub, boostSub, finalSub } = getItemTotals(it);
-      const qtyLabel = qty > 1 ? ` ×${qty}` : '';
+      const { qty, unitFinal, boostSub, finalSub } = getItemTotals(it);
+      const upNote = boostSub > 0 ? ` <span class="boost-badge">UP込</span>` : '';
       return `
       <tr>
-        <td>${escapeHtml(it.cat)}</td>
-        <td>${escapeHtml(it.name)}${qtyLabel}</td>
-        <td>${it.rank}</td>
-        <td class="num">¥${baseSub.toLocaleString()}</td>
-        <td class="num">${boostSub > 0 ? `+¥${boostSub.toLocaleString()}` : '-'}</td>
+        <td>${escapeHtml(it.name)}${upNote}</td>
+        <td style="text-align:center;">${qty}</td>
+        <td class="num">¥${unitFinal.toLocaleString()}</td>
         <td class="num">¥${finalSub.toLocaleString()}</td>
       </tr>
     `}).join('');
     fitCanvas();
   }
 
-  // 査定表印刷
+  // 伝票レイアウトでの印刷処理（添付画像準拠）
   function printEstimateSheet() {
-    const custName = escapeHtml(document.getElementById('cName').value || 'お客様');
-    const totalCount = currentItems.reduce((s, i) => s + (i.qty || 1), 0);
+    const now = new Date();
+    const weeks = ['日', '月', '火', '水', '木', '金', '土'];
+    const y = now.getFullYear();
+    const m = now.getMonth() + 1;
+    const d = now.getDate();
+    const w = weeks[now.getDay()];
+    const hh = String(now.getHours()).padStart(2, '0');
+    const mm = String(now.getMinutes()).padStart(2, '0');
+
+    document.getElementById('pDateText').textContent = `査定年月日：${y}年 ${m}月 ${d}日（${w}）`;
+    document.getElementById('pTimeText').textContent = `査定時刻  ：${hh}:${mm}`;
+
+    const method = document.querySelector('#methodChips .active').textContent.trim();
+    const methodsHtml = ['持込', '出張', '宅配'].map(md =>
+      md === method ? `<span class="circle-mark">${md}</span>` : md
+    ).join(' ・ ');
+    document.getElementById('pMethodText').innerHTML = `査定方法 ： ${methodsHtml}`;
+
+    const staff = document.getElementById('cStaff').value.trim();
+    document.getElementById('pStaffText').textContent = staff ? ` ${staff}` : '';
+
+    // 4列明細テーブル（項目 / 数量 / 単価 / 金額）＋ 空行 ＋ 合計行
     const totalPrice = currentItems.reduce((s, i) => s + getItemTotals(i).finalSub, 0);
+    const minRows = 14;
+    let rowsHtml = '';
 
-    document.getElementById('pRecNo').textContent = recNo;
-    document.getElementById('pCustName').textContent = custName;
-    document.getElementById('pCount').textContent = totalCount;
-    document.getElementById('pTotal').textContent = `¥${totalPrice.toLocaleString()}`;
+    currentItems.forEach(it => {
+      const { qty, unitFinal, boostSub, finalSub } = getItemTotals(it);
+      const label = boostSub > 0 ? `${escapeHtml(it.name)}（UP込）` : escapeHtml(it.name);
+      rowsHtml += `
+        <tr>
+          <td class="col-item">${label}</td>
+          <td class="col-qty">${qty}</td>
+          <td class="col-money"><div class="money-flex"><span>¥</span><span>${unitFinal.toLocaleString()}</span></div></td>
+          <td class="col-money"><div class="money-flex"><span>¥</span><span>${finalSub.toLocaleString()}</span></div></td>
+        </tr>
+      `;
+    });
 
-    document.getElementById('printTableBody').innerHTML = currentItems.length === 0
-      ? '<tr><td colspan="6" style="text-align:center;">明細なし</td></tr>'
-      : currentItems.map(it => {
-          const { qty, baseSub, boostSub, finalSub } = getItemTotals(it);
-          const qtyLabel = qty > 1 ? ` ×${qty}` : '';
-          return `
-            <tr>
-              <td>${escapeHtml(it.cat)}</td>
-              <td>${escapeHtml(it.name)}${qtyLabel}</td>
-              <td style="text-align:center;">${it.rank}</td>
-              <td style="text-align:right;">¥${baseSub.toLocaleString()}</td>
-              <td style="text-align:right;">${boostSub > 0 ? `+¥${boostSub.toLocaleString()}` : '-'}</td>
-              <td style="text-align:right; font-weight:700;">¥${finalSub.toLocaleString()}</td>
-            </tr>
-          `;
-        }).join('');
+    // 空欄行の補充
+    const emptyCount = Math.max(2, minRows - currentItems.length - 1);
+    for (let k = 0; k < emptyCount; k++) {
+      rowsHtml += `
+        <tr>
+          <td class="col-item"></td>
+          <td class="col-qty"></td>
+          <td class="col-money"><div class="money-flex"><span>¥</span><span></span></div></td>
+          <td class="col-money"><div class="money-flex"><span>¥</span><span></span></div></td>
+        </tr>
+      `;
+    }
+
+    // 合計行（伝票2枚目のように単価欄に「合計」、金額欄に「¥ 合計額」）
+    rowsHtml += `
+      <tr>
+        <td class="col-item"></td>
+        <td class="col-qty"></td>
+        <td class="col-money"><div class="money-flex"><span>¥</span><span class="slip-total-label">合計</span></div></td>
+        <td class="col-money"><div class="money-flex"><span>¥</span><span style="font-weight:700; text-decoration:underline;">${totalPrice.toLocaleString()}</span></div></td>
+      </tr>
+    `;
+    document.getElementById('printSlipBody').innerHTML = rowsHtml;
+
+    // お客様情報欄の組み立て
+    const cName = document.getElementById('cName').value.trim();
+    const gender = document.querySelector('#genderChips .active').textContent.trim();
+    const genderHtml = ['女', '男'].map(g =>
+      g === gender ? `<span class="circle-mark">${g}</span>` : g
+    ).join(' ・ ');
+    const namePart = cName ? `${escapeHtml(cName)} 様` : '       様';
+    document.getElementById('pCustNameLine').innerHTML = `${namePart}   ${genderHtml}`;
+
+    const dobVal = document.getElementById('cDob').value;
+    if (dobVal) {
+      const [dy, dm, dd] = dobVal.split('-');
+      document.getElementById('pCustDobLine').textContent = `${dy} 年 ${Number(dm)} 月 ${Number(dd)} 日`;
+    } else {
+      document.getElementById('pCustDobLine').textContent = '    年   月   日';
+    }
+
+    const addr = document.getElementById('cAddr').value.trim();
+    document.getElementById('pCustAddrLine').textContent = addr ? (addr.startsWith('〒') ? addr : `〒 ${addr}`) : '〒';
+
+    const tel = document.getElementById('cTel').value.trim();
+    document.getElementById('pCustTelLine').textContent = tel;
+
+    const job = document.getElementById('cJob').value;
+    const jobOther = document.getElementById('cJobOther').value.trim();
+    const mainJobs = ['学生', '会社員', '主婦', '自営業'];
+    const jobListHtml = mainJobs.map(j =>
+      j === job ? `<span class="circle-mark">${j}</span>` : j
+    ).join(' ・ ');
+    const isOther = (job === 'その他' || (job && !mainJobs.includes(job)));
+    const otherText = job === 'その他' ? escapeHtml(jobOther) : (isOther ? escapeHtml(job) : '    ');
+    const otherLabel = isOther ? `<span class="circle-mark">その他</span>` : 'その他';
+    document.getElementById('pCustJobLine').innerHTML = `${jobListHtml} ・ ${otherLabel}（ ${otherText || '    '} ）`;
 
     window.print();
   }
@@ -992,10 +1251,14 @@
     const jobOtherVal = document.getElementById('cJobOther').value.trim();
     const idTypeVal = document.querySelector('#idChips .active').textContent.trim();
     const schoolVal = document.getElementById('cSchoolName').value.trim();
+    const methodVal = document.querySelector('#methodChips .active').textContent.trim();
+    const genderVal = document.querySelector('#genderChips .active').textContent.trim();
 
     return {
       recNo,
       date: new Date().toLocaleString('ja-JP'),
+      method: methodVal,
+      gender: genderVal,
       name: document.getElementById('cName').value.trim() || '名称未設定',
       kana: document.getElementById('cKana').value.trim(),
       dob: document.getElementById('cDob').value,
@@ -1041,6 +1304,12 @@
 
     recNo = target.recNo;
     document.getElementById('recNoBadge').textContent = recNo;
+    document.querySelectorAll('#methodChips .chip').forEach(c => {
+      c.classList.toggle('active', c.textContent.trim() === (target.method || '持込'));
+    });
+    document.querySelectorAll('#genderChips .chip').forEach(c => {
+      c.classList.toggle('active', c.textContent.trim() === (target.gender || '未選択'));
+    });
     document.getElementById('cName').value = target.name === '名称未設定' ? '' : (target.name || '');
     document.getElementById('cKana').value = target.kana || '';
     document.getElementById('cDob').value = target.dob || '';
@@ -1051,14 +1320,13 @@
     document.getElementById('cJobOther').value = target.jobOther || '';
     document.getElementById('cAddr').value = target.addr || '';
 
-    // 本人確認書類チップ復元
     document.querySelectorAll('#idChips .chip').forEach(c => {
       c.classList.toggle('active', c.textContent.trim() === (target.idType || '運転免許証'));
     });
     document.getElementById('schoolNameBox').style.display = (target.idType === '学生証') ? 'block' : 'none';
     document.getElementById('cSchoolName').value = target.schoolName || '';
     document.getElementById('cIdNum').value = target.idNum || '';
-    document.getElementById('cStaff').value = target.staff || 'スタッフA';
+    document.getElementById('cStaff').value = target.staff || '';
 
     currentItems = (target.items || []).map(it => ({ ...it }));
     renderItems();
@@ -1161,7 +1429,6 @@
     records.unshift(rec);
     localStorage.setItem('pos_kaitori_records', JSON.stringify(records));
 
-    // 査定中リストに入っていた場合は完了したので削除
     pendingRecords = pendingRecords.filter(p => p.recNo !== recNo);
     localStorage.setItem('pos_kaitori_pending', JSON.stringify(pendingRecords));
 
@@ -1183,6 +1450,12 @@
     document.getElementById('jobOtherBox').style.display = 'none';
     document.getElementById('schoolNameBox').style.display = 'none';
     document.querySelectorAll('#idChips .chip').forEach((c, idx) => {
+      c.classList.toggle('active', idx === 0);
+    });
+    document.querySelectorAll('#methodChips .chip').forEach((c, idx) => {
+      c.classList.toggle('active', idx === 0);
+    });
+    document.querySelectorAll('#genderChips .chip').forEach((c, idx) => {
       c.classList.toggle('active', idx === 0);
     });
     document.getElementById('ageText').textContent = '';
@@ -1214,14 +1487,14 @@
 
   function downloadCSV() {
     if (records.length === 0) return alert('データがありません');
-    let csv = '\uFEFF受付No,日時,ステータス,顧客名,フリガナ,生年月日,電話番号,職業,職業詳細(その他),住所,本人確認書類,学校名(学生証),書類番号,担当者,カテゴリ,商品名,型番,ランク,備考,個数,単価(元値),UP単価,査定小計\n';
+    let csv = '\uFEFF受付No,日時,査定方法,ステータス,顧客名,フリガナ,性別,生年月日,電話番号,職業,職業詳細(その他),住所,本人確認書類,学校名(学生証),書類番号,担当者,カテゴリ,項目(商品名),型番,ランク,備考,数量,単価(元値),UP単価,金額\n';
     records.forEach(r => {
       r.items.forEach(it => {
         const qty = it.qty || 1;
         const boost = it.boost || 0;
         const sub = (it.price + boost) * qty;
         const cols = [
-          r.recNo, r.date, r.status, r.name, r.kana, r.dob, r.tel, r.job, r.jobOther || '',
+          r.recNo, r.date, r.method || '', r.status, r.name, r.kana, r.gender || '', r.dob, r.tel, r.job, r.jobOther || '',
           r.addr, r.idType, r.schoolName || '', r.idNum, r.staff,
           it.cat, it.name, it.code, it.rank, it.tags, qty, it.price, boost, sub
         ].map(v => `"${String(v || '').replace(/"/g, '""')}"`);
